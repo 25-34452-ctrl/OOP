@@ -1,0 +1,855 @@
+package Main;
+
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.util.*;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Admin Dashboard: "Reports" and "Manage Schedules" screens.
+ * Run Admin.main() to launch.
+ */
+public class Admin extends JFrame {
+
+    // ---------- Theme ----------
+    private static final String FONT_FAMILY = pickFont();
+    private static final Color RED = new Color(0xD9706F);
+    private static final Color GREEN = new Color(0x3CC45A);
+    private static final Color CYAN = new Color(0x6ADCF5);
+    private static final Color BLUE = new Color(0x2A5BD7);
+    private static final Color GRAY_TEXT = new Color(0xB5B9C0);
+    private static final Color DARK_TEXT = new Color(0x1F2937);
+    private static final Color PAGE_BG = new Color(0xF5F6F8);
+    private static final Color CARD_BORDER = new Color(0xE2E5EA);
+    private static final Color TEAL = new Color(0x138A72);
+    private static final Color NAV_ACTIVE_MANAGE = new Color(0x0E6E80);
+    private static final Color NAV_IDLE = new Color(0x1B3A52);
+
+    private static final LocalDate DEMO_TODAY = LocalDate.of(2026, 11, 24);
+
+    private static String pickFont() {
+        Set<String> fams = new HashSet<>(Arrays.asList(
+                GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
+        for (String f : new String[]{"Poppins", "Segoe UI", "Helvetica Neue", "Arial"}) {
+            if (fams.contains(f)) return f;
+        }
+        return Font.SANS_SERIF;
+    }
+
+    private static Font font(int style, float size) {
+        return new Font(FONT_FAMILY, style, 1).deriveFont(style, size);
+    }
+
+    // ---------- Model ----------
+    enum Status { COMPLETED, ACTIVE, INCOMING, UNAVAILABLE }
+
+    static class Booking {
+        String id, name, phone, address, eventType, reservationType, time, payment;
+        int attendees, vip, checkedIn;
+
+        Booking(String id, String name, String phone, String address, String eventType,
+                String reservationType, String time, String payment,
+                int attendees, int vip, int checkedIn) {
+            this.id = id; this.name = name; this.phone = phone; this.address = address;
+            this.eventType = eventType; this.reservationType = reservationType;
+            this.time = time; this.payment = payment;
+            this.attendees = attendees; this.vip = vip; this.checkedIn = checkedIn;
+        }
+
+        int totalPasses() { return attendees + vip; }
+    }
+
+    private final Map<LocalDate, Status> statuses = new HashMap<>();
+    private final Map<LocalDate, Booking> bookings = new HashMap<>();
+
+    private void seedData() {
+        LocalDate d1 = LocalDate.of(2026, 11, 1), d2 = LocalDate.of(2026, 11, 2),
+                d22 = LocalDate.of(2026, 11, 22), d25 = LocalDate.of(2026, 11, 25),
+                d28 = LocalDate.of(2026, 11, 28);
+
+        bookings.put(d1, new Booking("CL-2026-001", "Juan Dela Cruz", "0918 555 0101",
+                "12 Mabini St, Makati City", "Wedding Reception", "Exclusive",
+                "11:00 AM - 11:00 PM", "BANK TRANSFER - 62,000 PAID", 110, 10, 120));
+        bookings.put(d2, new Booking("CL-2026-004", "Ana Villanueva", "0927 555 0142",
+                "88 Katipunan Ave, Quezon City", "Debut", "Shared",
+                "2:00 PM - 10:00 PM", "GCASH - 28,000 PAID", 60, 5, 65));
+        bookings.put(d22, new Booking("CL-2026-014", "Maria Santos", "0917 1234 4567",
+                "24 Rizal St, Quezon City", "Corporate Party", "Exclusive",
+                "10:00 AM - 10:00 PM", "GCASH - 47,500 PAID", 80, 10, 64));
+        bookings.put(d25, new Booking("CL-2026-018", "Pedro Reyes", "0999 555 0188",
+                "5 Bonifacio Dr, Taguig City", "Birthday Party", "Shared",
+                "1:00 PM - 9:00 PM", "CASH - 15,000 DOWNPAYMENT", 40, 5, 0));
+        bookings.put(d28, new Booking("CL-2026-021", "Liza Ramos", "0905 555 0166",
+                "31 Aguinaldo Hwy, Cavite", "Christening", "Exclusive",
+                "9:00 AM - 3:00 PM", "GCASH - 22,000 PAID", 70, 4, 0));
+
+        statuses.put(d1, Status.COMPLETED);
+        statuses.put(d2, Status.COMPLETED);
+        statuses.put(d22, Status.ACTIVE);
+        statuses.put(d25, Status.INCOMING);
+        statuses.put(d28, Status.INCOMING);
+    }
+
+    // ---------- UI state ----------
+    private final CardLayout cards = new CardLayout();
+    private final JPanel content = new JPanel(cards);
+    private NavButton reportsNav, manageNav;
+
+    private CalendarPanel reportsCal, manageCal;
+    private JPanel detailsBody;
+    private JLabel detailsTitle, detailsBadge;
+    private JTextField searchField;
+
+    private JLabel selectedDateLabel;
+    private ActionButton btnUnavailable, btnDone, btnRemove;
+
+    private Runnable onBack = this::dispose;
+
+    public Admin() {
+        super("Admin Dashboard");
+        seedData();
+
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(900, 580);
+        setMinimumSize(new Dimension(820, 540));
+        setLocationRelativeTo(null);
+
+        JPanel root = new JPanel(new BorderLayout());
+        root.add(buildSidebar(), BorderLayout.WEST);
+
+        content.setBackground(PAGE_BG);
+        content.add(buildReportsPage(), "reports");
+        content.add(buildManagePage(), "manage");
+        root.add(content, BorderLayout.CENTER);
+
+        setContentPane(root);
+        showPage("manage");
+        refreshAll();
+    }
+
+    /** Called when "Back to Staff Login" is clicked. Defaults to closing this window. */
+    public void setOnBack(Runnable r) { this.onBack = r; }
+
+    private void showPage(String name) {
+        cards.show(content, name);
+        reportsNav.setActive("reports".equals(name), TEAL);
+        manageNav.setActive("manage".equals(name), NAV_ACTIVE_MANAGE);
+    }
+
+    // ---------- Sidebar ----------
+    private JPanel buildSidebar() {
+        JPanel side = new JPanel() {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setPaint(new GradientPaint(0, 0, new Color(0x0A2540), 0, getHeight(), new Color(0x0F5A6B)));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.dispose();
+            }
+        };
+        side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
+        side.setPreferredSize(new Dimension(215, 0));
+        side.setBorder(new EmptyBorder(22, 22, 22, 22));
+
+        JLabel back = new JLabel("\u2190  Back to Staff Login");
+        back.setForeground(Color.WHITE);
+        back.setFont(font(Font.PLAIN, 12));
+        back.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        back.setAlignmentX(Component.LEFT_ALIGNMENT);
+        back.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) { onBack.run(); }
+        });
+
+        JLabel title = new JLabel("<html>Admin<br>Dashboard</html>");
+        title.setForeground(Color.WHITE);
+        title.setFont(font(Font.BOLD, 26));
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel sub = new JLabel("<html>Manage your reservation<br>system efficiently</html>");
+        sub.setForeground(new Color(0xD5E3EA));
+        sub.setFont(font(Font.PLAIN, 12));
+        sub.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        manageNav = new NavButton("Manage Schedules", "\u25A6");
+        reportsNav = new NavButton("View Reports", "\u25A4");
+        manageNav.addActionListener(e -> showPage("manage"));
+        reportsNav.addActionListener(e -> showPage("reports"));
+
+        side.add(back);
+        side.add(Box.createVerticalStrut(70));
+        side.add(title);
+        side.add(Box.createVerticalStrut(6));
+        side.add(sub);
+        side.add(Box.createVerticalStrut(30));
+        side.add(manageNav);
+        side.add(Box.createVerticalStrut(10));
+        side.add(reportsNav);
+        side.add(Box.createVerticalGlue());
+        return side;
+    }
+
+    // ---------- Reports page ----------
+    private JPanel buildReportsPage() {
+        JPanel page = new JPanel();
+        page.setLayout(new BoxLayout(page, BoxLayout.Y_AXIS));
+        page.setBackground(PAGE_BG);
+        page.setBorder(new EmptyBorder(26, 40, 20, 40));
+
+        JLabel reportsTitle = new JLabel("REPORTS");
+        styleHeading(reportsTitle);
+        JLabel reportsSubtitle = new JLabel("Select a schedule to view events and attendance");
+        styleSubheading(reportsSubtitle);
+        page.add(reportsTitle);
+        page.add(reportsSubtitle);
+        page.add(Box.createVerticalStrut(22));
+
+        // search row
+        JPanel search = new JPanel(new BorderLayout(12, 0));
+        search.setOpaque(false);
+        search.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        JLabel lbl = new JLabel("Client Name or Booking ID");
+        lbl.setFont(font(Font.BOLD, 12));
+        lbl.setForeground(DARK_TEXT);
+        searchField = new JTextField();
+        searchField.setFont(font(Font.PLAIN, 13));
+        searchField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(CARD_BORDER), new EmptyBorder(4, 10, 4, 10)));
+        JButton searchBtn = new JButton("SEARCH");
+        styleOutlineButton(searchBtn);
+        searchBtn.addActionListener(e -> doSearch());
+        searchField.addActionListener(e -> doSearch());
+        search.add(lbl, BorderLayout.WEST);
+        search.add(searchField, BorderLayout.CENTER);
+        search.add(searchBtn, BorderLayout.EAST);
+        page.add(search);
+        page.add(Box.createVerticalStrut(18));
+
+        // body
+        JPanel body = new JPanel(new GridLayout(1, 2, 20, 0));
+        body.setOpaque(false);
+
+        JPanel calWrap = new JPanel();
+        calWrap.setOpaque(false);
+        calWrap.setLayout(new BoxLayout(calWrap, BoxLayout.Y_AXIS));
+        reportsCal = new CalendarPanel(YearMonth.of(2026, 11), GREEN, d -> showDetails(d));
+        reportsCal.selectSilently(LocalDate.of(2026, 11, 22));
+        calWrap.add(reportsCal);
+        calWrap.add(Box.createVerticalStrut(8));
+        calWrap.add(buildLegend());
+
+        body.add(calWrap);
+        body.add(buildDetailsCard());
+        page.add(body);
+        return page;
+    }
+
+    private JPanel buildLegend() {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
+        p.setOpaque(false);
+        p.add(legendItem(RED, "Completed"));
+        p.add(legendSep());
+        p.add(legendItem(GREEN, "Selected"));
+        p.add(legendSep());
+        p.add(legendItem(CYAN, "Incoming"));
+        return p;
+    }
+
+    private JLabel legendSep() {
+        JLabel l = new JLabel("|");
+        l.setFont(font(Font.PLAIN, 10));
+        l.setForeground(GRAY_TEXT);
+        return l;
+    }
+
+    private JPanel legendItem(Color c, String text) {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        p.setOpaque(false);
+        JComponent dot = new JComponent() {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(c);
+                g2.fillOval(0, 0, 9, 9);
+                g2.dispose();
+            }
+        };
+        dot.setPreferredSize(new Dimension(9, 9));
+        JLabel l = new JLabel(text);
+        l.setFont(font(Font.PLAIN, 10));
+        l.setForeground(new Color(0x6B7280));
+        p.add(dot);
+        p.add(l);
+        return p;
+    }
+
+    private RoundedPanel buildDetailsCard() {
+        RoundedPanel card = new RoundedPanel(14, Color.WHITE, CARD_BORDER);
+        card.setLayout(new BorderLayout());
+        card.setBorder(new EmptyBorder(12, 14, 12, 14));
+
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        detailsTitle = new JLabel("Booking Details");
+        detailsTitle.setFont(font(Font.BOLD, 13));
+        detailsTitle.setForeground(DARK_TEXT);
+        detailsBadge = new JLabel("Confirmed", SwingConstants.CENTER) {
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(0xDDF5E6));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        detailsBadge.setFont(font(Font.PLAIN, 9));
+        detailsBadge.setForeground(new Color(0x1E8C4E));
+        detailsBadge.setBorder(new EmptyBorder(2, 8, 2, 8));
+        JPanel badgeWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        badgeWrap.setOpaque(false);
+        badgeWrap.add(detailsBadge);
+        top.add(detailsTitle, BorderLayout.WEST);
+        top.add(badgeWrap, BorderLayout.EAST);
+        top.setBorder(new EmptyBorder(0, 0, 6, 0));
+
+        detailsBody = new JPanel();
+        detailsBody.setOpaque(false);
+        detailsBody.setLayout(new BoxLayout(detailsBody, BoxLayout.Y_AXIS));
+
+        JButton list = new JButton("VIEW ATTENDEE LIST");
+        list.setFont(font(Font.BOLD, 11));
+        list.setForeground(Color.WHITE);
+        list.setBackground(TEAL);
+        list.setOpaque(true);
+        list.setBorderPainted(false);
+        list.setFocusPainted(false);
+        list.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        list.setPreferredSize(new Dimension(100, 30));
+        list.addActionListener(e -> showAttendeeList());
+
+        card.add(top, BorderLayout.NORTH);
+        card.add(detailsBody, BorderLayout.CENTER);
+        card.add(list, BorderLayout.SOUTH);
+        return card;
+    }
+
+    private void showDetails(LocalDate date) {
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
+        detailsTitle.setText("Booking Details - " + date.format(f));
+        detailsBody.removeAll();
+        Booking b = bookings.get(date);
+        Status st = statuses.get(date);
+
+        if (b == null) {
+            detailsBadge.setVisible(false);
+            JLabel none = new JLabel("No booking on this date.");
+            none.setFont(font(Font.PLAIN, 12));
+            none.setForeground(new Color(0x6B7280));
+            none.setBorder(new EmptyBorder(20, 0, 0, 0));
+            detailsBody.add(none);
+        } else {
+            detailsBadge.setVisible(true);
+            detailsBadge.setText(st == Status.COMPLETED ? "Completed" : "Confirmed");
+
+            detailsBody.add(section("CLIENT & EVENT"));
+            detailsBody.add(row("Client ID:", b.id));
+            detailsBody.add(row("Name:", b.name));
+            detailsBody.add(row("Phone:", b.phone));
+            detailsBody.add(row("Address:", b.address));
+            detailsBody.add(row("Event Type:", b.eventType));
+            detailsBody.add(row("Reservation Type:", b.reservationType));
+            detailsBody.add(row("Time:", b.time));
+            detailsBody.add(Box.createVerticalStrut(6));
+            detailsBody.add(section("PASSES & PAYMENT"));
+            detailsBody.add(row("Passes:", b.attendees + " Attendee, " + b.vip + " VIP"));
+            detailsBody.add(row("Payment:", b.payment));
+            detailsBody.add(Box.createVerticalStrut(6));
+            detailsBody.add(section("ATTENDANCE LOGS"));
+            detailsBody.add(row("Checked-In:", b.checkedIn + " / " + b.totalPasses()));
+            detailsBody.add(row("Not Yet Checked-In:", String.valueOf(Math.max(0, b.totalPasses() - b.checkedIn))));
+        }
+        detailsBody.revalidate();
+        detailsBody.repaint();
+    }
+
+    private JComponent section(String text) {
+        JPanel p = new JPanel(new BorderLayout());
+        p.setOpaque(false);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+        JLabel l = new JLabel(text);
+        l.setFont(font(Font.BOLD, 10));
+        l.setForeground(DARK_TEXT);
+        JSeparator s = new JSeparator();
+        s.setForeground(CARD_BORDER);
+        p.add(s, BorderLayout.NORTH);
+        l.setBorder(new EmptyBorder(4, 0, 2, 0));
+        p.add(l, BorderLayout.CENTER);
+        return p;
+    }
+
+    private JComponent row(String key, String value) {
+        JPanel p = new JPanel(new BorderLayout(8, 0));
+        p.setOpaque(false);
+        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
+        JLabel k = new JLabel(key);
+        k.setFont(font(Font.PLAIN, 10));
+        k.setForeground(new Color(0x4B5563));
+        JLabel v = new JLabel(value, SwingConstants.RIGHT);
+        v.setFont(font(Font.BOLD, 10));
+        v.setForeground(DARK_TEXT);
+        p.add(k, BorderLayout.WEST);
+        p.add(v, BorderLayout.CENTER);
+        return p;
+    }
+
+    private void doSearch() {
+        String q = searchField.getText().trim().toLowerCase();
+        if (q.isEmpty()) return;
+        for (Map.Entry<LocalDate, Booking> e : new TreeMap<>(bookings).entrySet()) {
+            Booking b = e.getValue();
+            if (b.id.toLowerCase().equals(q) || b.name.toLowerCase().contains(q)) {
+                reportsCal.setMonth(YearMonth.from(e.getKey()));
+                reportsCal.setSelected(e.getKey());
+                showDetails(e.getKey());
+                return;
+            }
+        }
+        JOptionPane.showMessageDialog(this, "No booking found for \"" + searchField.getText() + "\".",
+                "Search", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void showAttendeeList() {
+        LocalDate d = reportsCal.getSelected();
+        Booking b = d == null ? null : bookings.get(d);
+        if (b == null) {
+            JOptionPane.showMessageDialog(this, "Select a booked date first.", "Attendee List",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        String[] first = {"Alex", "Bea", "Carlo", "Dani", "Ella", "Francis", "Grace", "Hugo", "Isla", "Jarvis"};
+        String[] last = {"Garcia", "Mendoza", "Torres", "Flores", "Aquino", "Bautista", "Castro", "Navarro"};
+        DefaultTableModel m = new DefaultTableModel(new Object[]{"#", "Name", "Pass", "Status"}, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        for (int i = 0; i < b.totalPasses(); i++) {
+            String name = first[i % first.length] + " " + last[(i / first.length + i) % last.length];
+            m.addRow(new Object[]{i + 1, name, i < b.vip ? "VIP" : "Attendee",
+                    i < b.checkedIn ? "Checked-in" : "Not yet"});
+        }
+        JTable t = new JTable(m);
+        t.setFont(font(Font.PLAIN, 12));
+        t.setRowHeight(24);
+        t.getTableHeader().setFont(font(Font.BOLD, 12));
+        t.getColumnModel().getColumn(0).setMaxWidth(50);
+        JScrollPane sp = new JScrollPane(t);
+        sp.setPreferredSize(new Dimension(460, 320));
+        JOptionPane.showMessageDialog(this, sp, "Attendee List - " + b.name, JOptionPane.PLAIN_MESSAGE);
+    }
+
+    // ---------- Manage page ----------
+    private JPanel buildManagePage() {
+        JPanel page = new JPanel();
+        page.setLayout(new BoxLayout(page, BoxLayout.Y_AXIS));
+        page.setBackground(PAGE_BG);
+        page.setBorder(new EmptyBorder(26, 40, 20, 40));
+
+        JLabel manageTitle = new JLabel("MANAGE SCHEDULES");
+        styleHeading(manageTitle);
+        JLabel manageSubtitle = new JLabel("Select a date on the calendar to update a schedule");
+        styleSubheading(manageSubtitle);
+        page.add(manageTitle);
+        page.add(manageSubtitle);
+        page.add(Box.createVerticalStrut(26));
+
+        JPanel body = new JPanel(new GridLayout(1, 2, 20, 0));
+        body.setOpaque(false);
+        body.setMaximumSize(new Dimension(Integer.MAX_VALUE, 300));
+
+        manageCal = new CalendarPanel(YearMonth.of(2026, 11), BLUE, d -> updateManageState());
+        manageCal.selectSilently(LocalDate.of(2026, 11, 30));
+
+        RoundedPanel card = new RoundedPanel(14, Color.WHITE, CARD_BORDER);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(new EmptyBorder(22, 24, 22, 24));
+
+        JLabel t = new JLabel("Update Schedule");
+        t.setFont(font(Font.BOLD, 15));
+        t.setForeground(DARK_TEXT);
+        JLabel s = new JLabel("Choose what you want to do to the date");
+        s.setFont(font(Font.PLAIN, 9));
+        s.setForeground(new Color(0x6B7280));
+        selectedDateLabel = new JLabel();
+        selectedDateLabel.setFont(font(Font.PLAIN, 11));
+        selectedDateLabel.setForeground(new Color(0x0F2A4A));
+
+        btnUnavailable = new ActionButton("Set date as UNAVAILABLE", RED);
+        btnDone = new ActionButton("Set event as DONE", GREEN);
+        btnRemove = new ActionButton("Remove Schedule", new Color(0xA8A8A8));
+
+        btnUnavailable.addActionListener(e -> {
+            LocalDate d = manageCal.getSelected();
+            if (d == null) return;
+            statuses.put(d, Status.UNAVAILABLE);
+            refreshAll();
+        });
+        btnDone.addActionListener(e -> {
+            LocalDate d = manageCal.getSelected();
+            if (d == null) return;
+            statuses.put(d, Status.COMPLETED);
+            refreshAll();
+        });
+        btnRemove.addActionListener(e -> {
+            LocalDate d = manageCal.getSelected();
+            if (d == null) return;
+            int ok = JOptionPane.showConfirmDialog(this, "Remove the schedule for " + fullDate(d) + "?",
+                    "Remove Schedule", JOptionPane.YES_NO_OPTION);
+            if (ok == JOptionPane.YES_OPTION) {
+                statuses.remove(d);
+                bookings.remove(d);
+                refreshAll();
+            }
+        });
+
+        for (JComponent c : new JComponent[]{t, s, selectedDateLabel, btnUnavailable, btnDone, btnRemove}) {
+            c.setAlignmentX(Component.CENTER_ALIGNMENT);
+        }
+        card.add(t);
+        card.add(Box.createVerticalStrut(2));
+        card.add(s);
+        card.add(Box.createVerticalStrut(16));
+        card.add(selectedDateLabel);
+        card.add(Box.createVerticalStrut(14));
+        card.add(btnUnavailable);
+        card.add(Box.createVerticalStrut(10));
+        card.add(btnDone);
+        card.add(Box.createVerticalStrut(10));
+        card.add(btnRemove);
+
+        body.add(manageCal);
+        body.add(card);
+        page.add(body);
+        page.add(Box.createVerticalGlue());
+        return page;
+    }
+
+    private void updateManageState() {
+        LocalDate d = manageCal.getSelected();
+        if (d == null) {
+            selectedDateLabel.setText("Selected Date: -");
+            btnUnavailable.setEnabled(false);
+            btnDone.setEnabled(false);
+            btnRemove.setEnabled(false);
+            return;
+        }
+        selectedDateLabel.setText("Selected Date: " + fullDate(d));
+        Status st = statuses.get(d);
+        boolean hasEvent = st == Status.ACTIVE || st == Status.INCOMING;
+        btnUnavailable.setEnabled(st != Status.UNAVAILABLE && st != Status.COMPLETED);
+        btnDone.setEnabled(hasEvent);
+        btnRemove.setEnabled(st != null);
+    }
+
+    private static String fullDate(LocalDate d) {
+        return d.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + d.getDayOfMonth() + ", " + d.getYear();
+    }
+
+    private void refreshAll() {
+        reportsCal.rebuild();
+        manageCal.rebuild();
+        updateManageState();
+        LocalDate sel = reportsCal.getSelected();
+        if (sel != null) showDetails(sel);
+    }
+
+    // ---------- Small helpers ----------
+    private void styleHeading(JLabel l) {
+        l.setFont(font(Font.BOLD, 22));
+        l.setForeground(new Color(0x111827));
+        l.setAlignmentX(Component.CENTER_ALIGNMENT);
+    }
+
+    private void styleSubheading(JLabel l) {
+        l.setFont(font(Font.PLAIN, 11));
+        l.setForeground(new Color(0x6B7280));
+        l.setAlignmentX(Component.CENTER_ALIGNMENT);
+    }
+
+    private void styleOutlineButton(JButton b) {
+        b.setFont(font(Font.BOLD, 11));
+        b.setForeground(DARK_TEXT);
+        b.setBackground(Color.WHITE);
+        b.setOpaque(true);
+        b.setFocusPainted(false);
+        b.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(CARD_BORDER), new EmptyBorder(6, 22, 6, 22)));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    }
+
+    // ---------- Custom components ----------
+    static class RoundedPanel extends JPanel {
+        private final int radius;
+        private final Color bg, border;
+
+        RoundedPanel(int radius, Color bg, Color border) {
+            this.radius = radius; this.bg = bg; this.border = border;
+            setOpaque(false);
+        }
+
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(bg);
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, radius, radius);
+            g2.setColor(border);
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, radius, radius);
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
+    static class NavButton extends JButton {
+        private Color active = Admin.TEAL;
+        private boolean isActive;
+        private final String icon;
+
+        NavButton(String text, String icon) {
+            super(text);
+            this.icon = icon;
+            setFont(font(Font.PLAIN, 12));
+            setForeground(Color.WHITE);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setHorizontalAlignment(SwingConstants.LEFT);
+            setBorder(new EmptyBorder(0, 40, 0, 10));
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setAlignmentX(Component.LEFT_ALIGNMENT);
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+            setPreferredSize(new Dimension(170, 38));
+        }
+
+        void setActive(boolean a, Color c) {
+            this.isActive = a;
+            this.active = c;
+            repaint();
+        }
+
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(isActive ? active : Admin.NAV_IDLE);
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
+            g2.setColor(Color.WHITE);
+            g2.setFont(font(Font.PLAIN, 13));
+            g2.drawString(icon, 14, getHeight() / 2 + 5);
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
+    static class ActionButton extends JButton {
+        private final Color base;
+
+        ActionButton(String text, Color base) {
+            super(text);
+            this.base = base;
+            setFont(font(Font.BOLD, 11));
+            setForeground(Color.WHITE);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setPreferredSize(new Dimension(200, 34));
+            setMaximumSize(new Dimension(220, 34));
+        }
+
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Color c = isEnabled() ? base : blend(base, Color.WHITE, 0.6f);
+            g2.setColor(c);
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 4, 4);
+            g2.dispose();
+            super.paintComponent(g);
+        }
+
+        private static Color blend(Color a, Color b, float t) {
+            return new Color(
+                    (int) (a.getRed() * (1 - t) + b.getRed() * t),
+                    (int) (a.getGreen() * (1 - t) + b.getGreen() * t),
+                    (int) (a.getBlue() * (1 - t) + b.getBlue() * t));
+        }
+    }
+
+    /** Month calendar with colored, circular day markers. */
+    class CalendarPanel extends RoundedPanel {
+        private YearMonth month;
+        private LocalDate selected;
+        private final Color selectedColor;
+        private final Consumer<LocalDate> onSelect;
+        private final JLabel monthLabel = new JLabel("", SwingConstants.CENTER);
+        private final JPanel grid = new JPanel(new GridLayout(0, 7, 0, 4));
+
+        CalendarPanel(YearMonth month, Color selectedColor, Consumer<LocalDate> onSelect) {
+            super(14, Color.WHITE, CARD_BORDER);
+            this.month = month;
+            this.selectedColor = selectedColor;
+            this.onSelect = onSelect;
+
+            setLayout(new BorderLayout(0, 6));
+            setBorder(new EmptyBorder(14, 16, 14, 16));
+
+            JButton prev = navArrow("<");
+            JButton next = navArrow(">");
+            prev.addActionListener(e -> setMonth(this.month.minusMonths(1)));
+            next.addActionListener(e -> setMonth(this.month.plusMonths(1)));
+            monthLabel.setFont(font(Font.BOLD, 14));
+            monthLabel.setForeground(DARK_TEXT);
+
+            JPanel header = new JPanel(new BorderLayout());
+            header.setOpaque(false);
+            header.add(prev, BorderLayout.WEST);
+            header.add(monthLabel, BorderLayout.CENTER);
+            header.add(next, BorderLayout.EAST);
+
+            grid.setOpaque(false);
+            JPanel center = new JPanel(new BorderLayout(0, 6));
+            center.setOpaque(false);
+            center.add(weekdayRow(), BorderLayout.NORTH);
+            center.add(grid, BorderLayout.CENTER);
+
+            add(header, BorderLayout.NORTH);
+            add(center, BorderLayout.CENTER);
+            rebuild();
+        }
+
+        private JButton navArrow(String t) {
+            JButton b = new JButton(t);
+            b.setFont(font(Font.BOLD, 13));
+            b.setForeground(DARK_TEXT);
+            b.setContentAreaFilled(false);
+            b.setBorderPainted(false);
+            b.setFocusPainted(false);
+            b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            return b;
+        }
+
+        private JPanel weekdayRow() {
+            JPanel p = new JPanel(new GridLayout(1, 7));
+            p.setOpaque(false);
+            for (String d : new String[]{"Sun", "Mon", "Tue", "Wed", "Thur", "Fri", "Sat"}) {
+                JLabel l = new JLabel(d, SwingConstants.CENTER);
+                l.setFont(font(Font.PLAIN, 10));
+                l.setForeground(new Color(0x6B7280));
+                p.add(l);
+            }
+            p.setBorder(new EmptyBorder(8, 0, 2, 0));
+            return p;
+        }
+
+        LocalDate getSelected() { return selected; }
+
+        void setSelected(LocalDate d) {
+            this.selected = d;
+            rebuild();
+            if (onSelect != null) onSelect.accept(d);
+        }
+
+        /** Selects a date without firing the callback (used during initial setup). */
+        void selectSilently(LocalDate d) {
+            this.selected = d;
+            rebuild();
+        }
+
+        void setMonth(YearMonth m) {
+            this.month = m;
+            rebuild();
+        }
+
+        void rebuild() {
+            monthLabel.setText(month.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + month.getYear());
+            grid.removeAll();
+            int lead = month.atDay(1).getDayOfWeek().getValue() % 7; // Sunday = 0
+            for (int i = 0; i < lead; i++) grid.add(new JLabel());
+            for (int day = 1; day <= month.lengthOfMonth(); day++) {
+                grid.add(new DayButton(month.atDay(day)));
+            }
+            grid.revalidate();
+            grid.repaint();
+        }
+
+        private class DayButton extends JButton {
+            private final LocalDate date;
+            private Color fill;
+            private Color textColor = DARK_TEXT;
+
+            DayButton(LocalDate date) {
+                super(String.valueOf(date.getDayOfMonth()));
+                this.date = date;
+                setFont(font(Font.PLAIN, 12));
+                setContentAreaFilled(false);
+                setBorderPainted(false);
+                setFocusPainted(false);
+                setMargin(new Insets(0, 0, 0, 0));
+                setPreferredSize(new Dimension(34, 34));
+
+                Status st = statuses.get(date);
+                boolean past = date.isBefore(DEMO_TODAY);
+                boolean clickable = true;
+
+                if (st == Status.COMPLETED) { fill = RED; textColor = Color.WHITE; }
+                else if (st == Status.ACTIVE) { fill = GREEN; textColor = Color.WHITE; }
+                else if (st == Status.INCOMING) { fill = CYAN; textColor = DARK_TEXT; }
+                else if (st == Status.UNAVAILABLE) { fill = new Color(0xE5E7EB); textColor = GRAY_TEXT; }
+                else if (past) { textColor = GRAY_TEXT; clickable = false; }
+
+                if (date.equals(selected)) {
+                    fill = selectedColor;
+                    textColor = Color.WHITE;
+                }
+
+                setEnabled(clickable);
+                if (clickable) {
+                    setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                    addActionListener(e -> CalendarPanel.this.setSelected(date));
+                }
+            }
+
+            @Override protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                int d = Math.min(getWidth(), getHeight()) - 4;
+                int x = (getWidth() - d) / 2, y = (getHeight() - d) / 2;
+                if (fill != null) {
+                    g2.setColor(fill);
+                    g2.fillOval(x, y, d, d);
+                }
+                g2.setFont(getFont());
+                g2.setColor(textColor);
+                FontMetrics fm = g2.getFontMetrics();
+                g2.drawString(getText(), (getWidth() - fm.stringWidth(getText())) / 2,
+                        (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+                g2.dispose();
+            }
+        }
+    }
+
+    // ---------- Entry point ----------
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+            } catch (Exception ignored) { }
+            new Admin().setVisible(true);
+        });
+    }
+}
