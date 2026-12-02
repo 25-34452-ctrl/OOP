@@ -2,6 +2,7 @@ package Main;
 
 import java.awt.Font;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
@@ -59,5 +60,12 @@ public class Booking {
 
     public static String peso(long amount) {
         return "\u20B1" + String.format(Locale.US, "%,d", amount);
+    }
+
+    public void setDate(LocalDate selectedDate) {
+    }
+    public void setStartTime(LocalTime start) {
+    }
+    public void setEndTime(LocalTime end) {
     }
 }
