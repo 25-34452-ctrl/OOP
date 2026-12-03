@@ -326,17 +326,13 @@ public class FrontDesk extends JFrame {
             return;
         }
 
-        booking.setDate(selectedDate);
-        booking.setStartTime(start);
-        booking.setEndTime(end);
-
-        StaffLogin staffWindow = new StaffLogin();
-        staffWindow.setVisible(true);
-        dispose();
+        booking.date = selectedDate;
+        booking.startTime = start.format(TIME_FORMAT);
+        booking.endTime = end.format(TIME_FORMAT);
         
         clientWindow = new ClientInformation(booking, this);
         clientWindow.setVisible(true);
-        setVisible(true);
+        setVisible(false);
     }
 
     // ----------------- UI helpers ---------------
