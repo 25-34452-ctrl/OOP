@@ -1,0 +1,459 @@
+
+package Main;
+
+import java.awt.*;
+import java.net.URL;
+import javax.swing.*;
+
+public class PreRegistrationLogin extends JFrame {
+
+    // ---------- Colors ----------
+
+    private static final Color BACKGROUND = new Color(0xF8F9FB);
+    private static final Color DARK_TEXT = new Color(0x111827);
+    private static final Color GRAY_TEXT = new Color(0x6B7280);
+    private static final Color LABEL_TEXT = new Color(0x374151);
+    private static final Color FIELD_BORDER = new Color(0xD1D5DB);
+    private static final Color TEAL = new Color(0x0E6E91);
+    private static final Color TEAL_HOVER = new Color(0x0B5A77);
+
+    private static final int FORM_WIDTH = 496;
+
+    // ---------- Text Fields ----------
+
+    private JTextField firstNameField;
+    private JTextField lastNameField;
+    private JTextField phoneField;
+    private JTextField emailField;
+    private JTextField attendeePassField;
+
+    // ---------- Constructor ----------
+
+    public PreRegistrationLogin() {
+
+        setTitle("Ticket Portal - Pre-Registration");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setResizable(false);
+
+        JPanel contentPane = new JPanel();
+        contentPane.setBackground(BACKGROUND);
+        contentPane.setPreferredSize(new Dimension(991, 650));
+        contentPane.setLayout(null);
+
+        setContentPane(contentPane);
+
+        // ---------- Left Side ----------
+
+        JPanel sidePanel = new BackgroundPanel();
+        sidePanel.setBounds(0, 0, 390, 650);
+        sidePanel.setLayout(null);
+
+        contentPane.add(sidePanel);
+
+        // ---------- Back Button ----------
+
+        JButton backButton =
+                new JButton("Back to Attendee Login");
+
+        backButton.setIcon(new ArrowIcon());
+        backButton.setIconTextGap(5);
+        backButton.setBounds(21, 21, 240, 22);
+        backButton.setFont(new Font("Poppins", Font.PLAIN, 12));
+        backButton.setForeground(Color.WHITE);
+        backButton.setHorizontalAlignment(SwingConstants.LEFT);
+        backButton.setBorder(BorderFactory.createEmptyBorder());
+        backButton.setContentAreaFilled(false);
+        backButton.setFocusPainted(false);
+
+        backButton.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
+
+        backButton.addActionListener(e -> handleBack());
+
+        sidePanel.add(backButton);
+
+        // ---------- Right Side ----------
+
+        JPanel formPanel = new JPanel();
+        formPanel.setOpaque(false);
+        formPanel.setBounds(390, 0, 601, 650);
+        formPanel.setLayout(null);
+
+        contentPane.add(formPanel);
+
+        // ---------- Main Title ----------
+
+        JLabel titleLabel = new JLabel("PRE-REGISTRATION");
+
+        titleLabel.setBounds(55, 65, FORM_WIDTH, 44);
+        titleLabel.setFont(new Font("Poppins", Font.BOLD, 30));
+        titleLabel.setForeground(DARK_TEXT);
+
+        formPanel.add(titleLabel);
+
+        // ---------- Subtitle ----------
+
+        JLabel subtitleLabel = new JLabel(
+                "Enter your details to register as an attendee"
+        );
+
+        subtitleLabel.setBounds(55, 107, 496, 40);
+        subtitleLabel.setFont(new Font("Poppins", Font.PLAIN, 14));
+        subtitleLabel.setForeground(GRAY_TEXT);
+
+        formPanel.add(subtitleLabel);
+
+        // ---------- First Name ----------
+
+        JLabel firstNameLabel = new JLabel("First Name");
+
+        firstNameLabel.setBounds(55, 157, 242, 17);
+        firstNameLabel.setFont(new Font("Poppins", Font.PLAIN, 11));
+        firstNameLabel.setForeground(LABEL_TEXT);
+
+        formPanel.add(firstNameLabel);
+
+        firstNameField = createField(55, 178, 242);
+        firstNameLabel.setLabelFor(firstNameField);
+
+        formPanel.add(firstNameField);
+
+        // ---------- Last Name ----------
+
+        JLabel lastNameLabel = new JLabel("Last Name");
+
+        lastNameLabel.setBounds(309, 157, 242, 17);
+        lastNameLabel.setFont(new Font("Poppins", Font.PLAIN, 11));
+        lastNameLabel.setForeground(LABEL_TEXT);
+
+        formPanel.add(lastNameLabel);
+
+        lastNameField = createField(309, 178, 242);
+        lastNameLabel.setLabelFor(lastNameField);
+
+        formPanel.add(lastNameField);
+
+        // ---------- Phone Number ----------
+
+        JLabel phoneLabel = new JLabel("Phone Number");
+
+        phoneLabel.setBounds(55, 233, FORM_WIDTH, 17);
+        phoneLabel.setFont(new Font("Poppins", Font.PLAIN, 11));
+        phoneLabel.setForeground(LABEL_TEXT);
+
+        formPanel.add(phoneLabel);
+
+        phoneField = createField(55, 254, FORM_WIDTH);
+        phoneLabel.setLabelFor(phoneField);
+
+        formPanel.add(phoneField);
+
+        // ---------- Email Address ----------
+
+        JLabel emailLabel = new JLabel("Email Address (Optional)");
+
+        emailLabel.setBounds(55, 309, FORM_WIDTH, 17);
+        emailLabel.setFont(new Font("Poppins", Font.PLAIN, 11));
+        emailLabel.setForeground(LABEL_TEXT);
+
+        formPanel.add(emailLabel);
+
+        emailField = createField(55, 330, FORM_WIDTH);
+        emailLabel.setLabelFor(emailField);
+
+        formPanel.add(emailField);
+
+        // ---------- Attendee Pass ----------
+
+        JLabel attendeePassLabel = new JLabel("Attendee Pass");
+
+        attendeePassLabel.setBounds(55, 385, FORM_WIDTH, 17);
+        attendeePassLabel.setFont(new Font("Poppins", Font.PLAIN, 11));
+        attendeePassLabel.setForeground(LABEL_TEXT);
+
+        formPanel.add(attendeePassLabel);
+
+        attendeePassField = createField(55, 406, FORM_WIDTH);
+        attendeePassLabel.setLabelFor(attendeePassField);
+
+        formPanel.add(attendeePassField);
+
+        // ---------- Register Button ----------
+
+        JButton registerButton = new RoundedButton("REGISTER");
+
+        registerButton.setBounds(55, 470, FORM_WIDTH, 42);
+        registerButton.setFont(new Font("Poppins", Font.BOLD, 11));
+        registerButton.setForeground(Color.WHITE);
+
+        registerButton.addActionListener(
+                e -> handleRegistration()
+        );
+
+        formPanel.add(registerButton);
+
+        // ---------- Enter Key ----------
+
+        getRootPane().setDefaultButton(registerButton);
+
+        pack();
+        setMinimumSize(getSize());
+        setLocationRelativeTo(null);
+    }
+
+    // ---------- Create Text Field With Border ----------
+
+    private JTextField createField(int x, int y, int width) {
+
+        JTextField field = new JTextField();
+
+        field.setBounds(x, y, width, 50);
+        field.setFont(new Font("Poppins", Font.PLAIN, 13));
+
+        field.setForeground(LABEL_TEXT);
+        field.setBackground(Color.WHITE);
+        field.setOpaque(true);
+
+        // WHITE BACKGROUND + LIGHT GRAY BORDER
+
+        field.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(
+                                FIELD_BORDER, 1
+                        ),
+                        BorderFactory.createEmptyBorder(
+                                0, 10, 0, 10
+                        )
+                )
+        );
+
+        return field;
+    }
+
+    // ---------- Handle Registration ----------
+
+    private void handleRegistration() {
+
+        String firstName = firstNameField.getText().trim();
+        String lastName = lastNameField.getText().trim();
+        String phone = phoneField.getText().trim();
+        String email = emailField.getText().trim();
+        String attendeePass = attendeePassField.getText().trim();
+
+        // Check Required Fields
+
+        if (firstName.isEmpty()
+                || lastName.isEmpty()
+                || phone.isEmpty()
+                || attendeePass.isEmpty()) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Please complete all required fields.",
+                    "Missing Information",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        // Check Phone Number
+
+        if (!phone.matches("[0-9+()\\- ]{7,20}")) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Please enter a valid phone number.",
+                    "Invalid Phone Number",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        // Check Email Only If Provided
+
+        if (!email.isEmpty()
+                && !email.matches(
+                        "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
+                )) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Please enter a valid email address.",
+                    "Invalid Email",
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        // Registration Confirmation
+
+        String fullName = firstName + " " + lastName;
+
+        JOptionPane.showMessageDialog(
+                this,
+                "Pre-Registration details received!\n\n"
+                + "First Name: " + firstName
+                + "\nLast Name: " + lastName
+                + "\nFull Name: " + fullName
+                + "\nPhone: " + phone
+                + "\nEmail: "
+                + (email.isEmpty() ? "Not provided" : email)
+                + "\nAttendee Pass: " + attendeePass,
+                "Registration Successful",
+                JOptionPane.INFORMATION_MESSAGE
+        );
+    }
+
+    // ---------- Back to Attendee Login ----------
+
+    private void handleBack() {
+
+        new AttendeeWindow().setVisible(true);
+        dispose();
+    }
+
+    // ---------- Background Panel ----------
+
+    private static class BackgroundPanel extends JPanel {
+
+        private final Image picture;
+
+        BackgroundPanel() {
+
+            URL url = PreRegistrationLogin.class.getResource("staff_bg.png");
+
+            picture = (url == null)
+                    ? null
+                    : new ImageIcon(url).getImage();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+
+            super.paintComponent(g);
+
+            if (picture != null) {
+
+                g.drawImage(
+                        picture,
+                        0, 0,
+                        getWidth(),
+                        getHeight(),
+                        this
+                );
+
+            } else {
+
+                Graphics2D g2 = (Graphics2D) g.create();
+
+                g2.setPaint(
+                        new GradientPaint(
+                                0, 0,
+                                new Color(0x0B2740),
+                                0, getHeight(),
+                                new Color(0x155563)
+                        )
+                );
+
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.dispose();
+            }
+        }
+    }
+
+    // ---------- Arrow Icon ----------
+
+    private static class ArrowIcon implements Icon {
+
+        @Override
+        public void paintIcon(
+                Component c, Graphics g, int x, int y) {
+
+            Graphics2D g2 = (Graphics2D) g.create();
+
+            g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+            );
+
+            g2.setColor(Color.WHITE);
+            g2.setStroke(new BasicStroke(1.6f));
+
+            g2.drawLine(x + 1, y + 6, x + 11, y + 6);
+            g2.drawLine(x + 1, y + 6, x + 6, y + 1);
+            g2.drawLine(x + 1, y + 6, x + 6, y + 11);
+
+            g2.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 12;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 13;
+        }
+    }
+
+    // ---------- Rounded Button ----------
+
+    private static class RoundedButton extends JButton {
+
+        RoundedButton(String text) {
+
+            super(text);
+
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setRolloverEnabled(true);
+
+            setCursor(
+                    Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+            );
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+
+            Graphics2D g2 = (Graphics2D) g.create();
+
+            g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+            );
+
+            g2.setColor(
+                    getModel().isRollover()
+                            ? TEAL_HOVER
+                            : TEAL
+            );
+
+            g2.fillRoundRect(
+                    0, 0,
+                    getWidth(),
+                    getHeight(),
+                    14, 14
+            );
+
+            g2.dispose();
+
+            super.paintComponent(g);
+        }
+    }
+
+    // ---------- Main ----------
+
+    public static void main(String[] args) {
+
+        SwingUtilities.invokeLater(
+                () -> new PreRegistrationLogin().setVisible(true)
+        );
+    }
+}
