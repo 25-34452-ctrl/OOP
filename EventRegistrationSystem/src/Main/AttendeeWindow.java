@@ -1,3 +1,4 @@
+
 package Main;
 
 import java.awt.*;
@@ -16,196 +17,320 @@ public class AttendeeWindow extends JFrame {
     private static final Color TEAL_HOVER = new Color(0x0B5A71);
     private static final Color LOCK_GRAY = new Color(0xBDBDBD);
 
-    private static final int FORM_WIDTH = 332;
+    private static final int FORM_WIDTH = 415;
 
-    private JTextField fullNameField;
+    private JTextField firstNameField;
+    private JTextField lastNameField;
     private JTextField attendeePassField;
 
     public AttendeeWindow() {
+
         setTitle("Ticket Portal - Attendee Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         JPanel contentPane = new JPanel();
         contentPane.setBackground(BACKGROUND);
         contentPane.setPreferredSize(new Dimension(996, 553));
-        contentPane.setLayout(new BorderLayout(0, 0));
         setContentPane(contentPane);
+        contentPane.setLayout(null);
 
-        // ---------- Top bar ----------
+        // TOP BAR
         JPanel topBar = new JPanel();
+        topBar.setBounds(0, 0, 996, 49);
         topBar.setOpaque(false);
         topBar.setLayout(new FlowLayout(FlowLayout.RIGHT, 20, 18));
-        contentPane.add(topBar, BorderLayout.NORTH);
+        contentPane.add(topBar);
 
-        JButton staffLoginButton = new JButton("Staff Login");
-        staffLoginButton.setIcon(new LockIcon());
-        staffLoginButton.setFont(appFont(Font.PLAIN, 16));
-        staffLoginButton.setForeground(GRAY_TEXT);
-        staffLoginButton.setIconTextGap(6);
-        staffLoginButton.setBorder(BorderFactory.createEmptyBorder());
-        staffLoginButton.setContentAreaFilled(false);
-        staffLoginButton.setFocusPainted(false);
-        staffLoginButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        staffLoginButton.addActionListener(e -> handleStaffLogin());
-        topBar.add(staffLoginButton);
+        JButton preRegistrationLoginButton =
+                new JButton("Pre-Registration");
 
-        // ---------- Center ----------
+        preRegistrationLoginButton.setIcon(new LockIcon());
+        preRegistrationLoginButton.setFont(appFont(Font.PLAIN, 16));
+        preRegistrationLoginButton.setForeground(GRAY_TEXT);
+        preRegistrationLoginButton.setIconTextGap(6);
+        preRegistrationLoginButton.setBorder(
+                BorderFactory.createEmptyBorder());
+        preRegistrationLoginButton.setContentAreaFilled(false);
+        preRegistrationLoginButton.setFocusPainted(false);
+        preRegistrationLoginButton.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        preRegistrationLoginButton.addActionListener(
+                e -> handlePreRegistration());
+
+        topBar.add(preRegistrationLoginButton);
+
+        // CENTER PANEL
         JPanel centerPanel = new JPanel();
+        centerPanel.setBounds(10, 49, 996, 504);
         centerPanel.setOpaque(false);
         centerPanel.setLayout(new GridBagLayout());
-        contentPane.add(centerPanel, BorderLayout.CENTER);
+        contentPane.add(centerPanel);
 
+        // TITLE
         JLabel titleLabel = new JLabel("ATTENDEE LOGIN");
         titleLabel.setFont(appFont(Font.BOLD, 52));
         titleLabel.setForeground(NAVY);
+
         GridBagConstraints gbc_titleLabel = new GridBagConstraints();
         gbc_titleLabel.gridx = 0;
         gbc_titleLabel.gridy = 0;
+
         centerPanel.add(titleLabel, gbc_titleLabel);
 
-        JLabel subtitleLabel = new JLabel("Enter your ticket ID and Information to proceed");
+        // SUBTITLE
+        JLabel subtitleLabel = new JLabel(
+                "Enter Information to Proceed");
+
         subtitleLabel.setFont(appFont(Font.PLAIN, 16));
         subtitleLabel.setForeground(GRAY_TEXT);
-        GridBagConstraints gbc_subtitleLabel = new GridBagConstraints();
+
+        GridBagConstraints gbc_subtitleLabel =
+                new GridBagConstraints();
+
         gbc_subtitleLabel.gridx = 0;
         gbc_subtitleLabel.gridy = 1;
         gbc_subtitleLabel.insets = new Insets(0, 0, 8, 0);
+
         centerPanel.add(subtitleLabel, gbc_subtitleLabel);
 
-        JPanel fullNamePanel = new JPanel();
-        fullNamePanel.setLayout(new BorderLayout(0, 4));
-        fullNamePanel.setOpaque(false);
-        GridBagConstraints gbc_fullNamePanel = new GridBagConstraints();
-        gbc_fullNamePanel.gridx = 0;
-        gbc_fullNamePanel.gridy = 2;
-        centerPanel.add(fullNamePanel, gbc_fullNamePanel);
+        // FIRST NAME AND LAST NAME CONTAINER
+        JPanel nameFieldsPanel = new JPanel(
+                new GridLayout(1, 2, 12, 0));
 
-        JLabel fullNameLabel = new JLabel("Full Name");
-        fullNameLabel.setFont(appFont(Font.PLAIN, 11));
-        fullNameLabel.setForeground(LABEL_TEXT);
-        fullNamePanel.add(fullNameLabel, BorderLayout.NORTH);
+        nameFieldsPanel.setOpaque(false);
+        nameFieldsPanel.setPreferredSize(
+                new Dimension(FORM_WIDTH, 57));
 
-        fullNameField = new JTextField();
-        fullNameField.setPreferredSize(new Dimension(FORM_WIDTH, 37));
-        fullNameField.setFont(appFont(Font.PLAIN, 13));
-        fullNameField.setForeground(LABEL_TEXT);
-        fullNameField.setBackground(Color.WHITE);
-        fullNameField.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(FIELD_BORDER),
-                BorderFactory.createEmptyBorder(0, 10, 0, 10)));
-        fullNamePanel.add(fullNameField, BorderLayout.CENTER);
-        fullNameLabel.setLabelFor(fullNameField);
+        GridBagConstraints gbc_nameFieldsPanel =
+                new GridBagConstraints();
 
+        gbc_nameFieldsPanel.gridx = 0;
+        gbc_nameFieldsPanel.gridy = 2;
+
+        centerPanel.add(nameFieldsPanel, gbc_nameFieldsPanel);
+
+        // FIRST NAME
+        JPanel firstNamePanel = new JPanel(
+                new BorderLayout(0, 4));
+
+        firstNamePanel.setOpaque(false);
+
+        JLabel firstNameLabel = new JLabel("First Name");
+        firstNameLabel.setFont(appFont(Font.PLAIN, 11));
+        firstNameLabel.setForeground(LABEL_TEXT);
+
+        firstNamePanel.add(firstNameLabel, BorderLayout.NORTH);
+
+        firstNameField = new JTextField();
+        firstNameField.setPreferredSize(
+                new Dimension(190, 37));
+
+        firstNameField.setFont(appFont(Font.PLAIN, 13));
+        firstNameField.setForeground(LABEL_TEXT);
+        firstNameField.setBackground(Color.WHITE);
+
+        firstNameField.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(FIELD_BORDER),
+                        BorderFactory.createEmptyBorder(0, 10, 0, 10)));
+
+        firstNamePanel.add(firstNameField, BorderLayout.CENTER);
+
+        nameFieldsPanel.add(firstNamePanel);
+
+        // LAST NAME
+        JPanel lastNamePanel = new JPanel(
+                new BorderLayout(0, 4));
+
+        lastNamePanel.setOpaque(false);
+
+        JLabel lastNameLabel = new JLabel("Last Name");
+        lastNameLabel.setFont(appFont(Font.PLAIN, 11));
+        lastNameLabel.setForeground(LABEL_TEXT);
+
+        lastNamePanel.add(lastNameLabel, BorderLayout.NORTH);
+
+        lastNameField = new JTextField();
+        lastNameField.setPreferredSize(
+                new Dimension(190, 37));
+
+        lastNameField.setFont(appFont(Font.PLAIN, 13));
+        lastNameField.setForeground(LABEL_TEXT);
+        lastNameField.setBackground(Color.WHITE);
+
+        lastNameField.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(FIELD_BORDER),
+                        BorderFactory.createEmptyBorder(0, 10, 0, 10)));
+
+        lastNamePanel.add(lastNameField, BorderLayout.CENTER);
+
+        nameFieldsPanel.add(lastNamePanel);
+
+        // ATTENDEE PASS PANEL
         JPanel attendeePassPanel = new JPanel();
         attendeePassPanel.setLayout(new BorderLayout(0, 4));
         attendeePassPanel.setOpaque(false);
-        GridBagConstraints gbc_attendeePassPanel = new GridBagConstraints();
+
+        GridBagConstraints gbc_attendeePassPanel =
+                new GridBagConstraints();
+
         gbc_attendeePassPanel.gridx = 0;
         gbc_attendeePassPanel.gridy = 3;
         gbc_attendeePassPanel.insets = new Insets(18, 0, 0, 0);
+
         centerPanel.add(attendeePassPanel, gbc_attendeePassPanel);
 
         JLabel attendeePassLabel = new JLabel("Attendee Pass");
         attendeePassLabel.setFont(appFont(Font.PLAIN, 11));
         attendeePassLabel.setForeground(LABEL_TEXT);
-        attendeePassPanel.add(attendeePassLabel, BorderLayout.NORTH);
+
+        attendeePassPanel.add(
+                attendeePassLabel, BorderLayout.NORTH);
 
         attendeePassField = new JTextField();
-        attendeePassField.setPreferredSize(new Dimension(FORM_WIDTH, 37));
+        attendeePassField.setPreferredSize(
+                new Dimension(FORM_WIDTH, 37));
+
         attendeePassField.setFont(appFont(Font.PLAIN, 13));
         attendeePassField.setForeground(LABEL_TEXT);
         attendeePassField.setBackground(Color.WHITE);
-        attendeePassField.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(FIELD_BORDER),
-                BorderFactory.createEmptyBorder(0, 10, 0, 10)));
-        attendeePassPanel.add(attendeePassField, BorderLayout.CENTER);
+
+        attendeePassField.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(FIELD_BORDER),
+                        BorderFactory.createEmptyBorder(0, 10, 0, 10)));
+
+        attendeePassPanel.add(
+                attendeePassField, BorderLayout.CENTER);
+
         attendeePassLabel.setLabelFor(attendeePassField);
 
-        JButton signInButton = new JButton("SIGN IN");
-        signInButton.setPreferredSize(new Dimension(FORM_WIDTH, 38));
+        // SIGN IN BUTTON
+        JButton signInButton = new JButton("ENTER");
+
+        signInButton.setPreferredSize(
+                new Dimension(FORM_WIDTH, 48));
+
         signInButton.setFont(appFont(Font.BOLD, 12));
         signInButton.setForeground(Color.WHITE);
-        // These lines keep the flat teal color on every operating system
         signInButton.setContentAreaFilled(false);
         signInButton.setOpaque(true);
         signInButton.setBackground(TEAL);
         signInButton.setBorderPainted(false);
         signInButton.setFocusPainted(false);
-        signInButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        signInButton.addChangeListener(e -> signInButton.setBackground(
-                signInButton.getModel().isRollover() ? TEAL_HOVER : TEAL));
+
+        signInButton.setCursor(
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        signInButton.addChangeListener(e ->
+                signInButton.setBackground(
+                        signInButton.getModel().isRollover()
+                                ? TEAL_HOVER : TEAL));
+
         signInButton.addActionListener(e -> handleSignIn());
-        GridBagConstraints gbc_signInButton = new GridBagConstraints();
+
+        GridBagConstraints gbc_signInButton =
+                new GridBagConstraints();
+
         gbc_signInButton.gridx = 0;
         gbc_signInButton.gridy = 4;
         gbc_signInButton.insets = new Insets(22, 0, 0, 0);
+
         centerPanel.add(signInButton, gbc_signInButton);
 
-        // Pushes the content upward so it sits like the mockup
+        // BOTTOM SPACE
         Component bottomSpace = Box.createVerticalStrut(100);
-        GridBagConstraints gbc_bottomSpace = new GridBagConstraints();
+
+        GridBagConstraints gbc_bottomSpace =
+                new GridBagConstraints();
+
         gbc_bottomSpace.gridx = 0;
         gbc_bottomSpace.gridy = 5;
+
         centerPanel.add(bottomSpace, gbc_bottomSpace);
 
-        getRootPane().setDefaultButton(signInButton); // Enter key signs in
+        getRootPane().setDefaultButton(signInButton);
+
         pack();
         setMinimumSize(getSize());
         setLocationRelativeTo(null);
     }
 
+    // SIGN IN METHOD
     private void handleSignIn() {
-        String fullName = fullNameField.getText().trim();
+
+        String firstName = firstNameField.getText().trim();
+        String lastName = lastNameField.getText().trim();
         String attendeePass = attendeePassField.getText().trim();
 
-        if (fullName.isEmpty() || attendeePass.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "Please enter your Full Name and Attendee Pass.",
+        if (firstName.isEmpty() ||
+            lastName.isEmpty() ||
+            attendeePass.isEmpty()) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Please enter your First Name, Last Name and Attendee Pass.",
                     "Missing Information",
                     JOptionPane.WARNING_MESSAGE);
+
             return;
         }
 
-        // TODO: check the pass against your ticket records, then open the next screen.
-        JOptionPane.showMessageDialog(this,
+        JOptionPane.showMessageDialog(
+                this,
                 "Details received. Pass verification is not connected yet.",
                 "Sign In",
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
-    private void handleStaffLogin() {
-        // TODO: open your staff login window here, for example:
-        // new StaffWindow().setVisible(true);
-        // dispose();
-        StaffLogin sl = new StaffLogin();
-        sl.setVisible(true);
+    // PRE-REGISTRATION METHOD
+    private void handlePreRegistration() {
+
+        new PreRegistrationLogin().setVisible(true);
         dispose();
     }
 
-    /** Uses Poppins (as in the mockup) if installed, otherwise the default sans-serif. */
+    // FONT METHOD
     private static Font appFont(int style, int size) {
-        List<String> installed = Arrays.asList(GraphicsEnvironment
-                .getLocalGraphicsEnvironment()
-                .getAvailableFontFamilyNames());
-        String family = installed.contains("Poppins") ? "Poppins" : Font.SANS_SERIF;
+
+        List<String> installed = Arrays.asList(
+                GraphicsEnvironment
+                        .getLocalGraphicsEnvironment()
+                        .getAvailableFontFamilyNames());
+
+        String family = installed.contains("Poppins")
+                ? "Poppins" : Font.SANS_SERIF;
+
         return new Font(family, style, size);
     }
 
-    /** Small padlock drawn in code, so no image file is needed. */
+    // LOCK ICON
     private static class LockIcon implements Icon {
+
         @Override
-        public void paintIcon(Component c, Graphics g, int x, int y) {
+        public void paintIcon(
+                Component c, Graphics g, int x, int y) {
+
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+
+            g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON);
+
             g2.setColor(LOCK_GRAY);
             g2.setStroke(new BasicStroke(2f));
+
             g2.drawArc(x + 3, y + 1, 8, 10, 0, 180);
             g2.drawLine(x + 3, y + 6, x + 3, y + 8);
             g2.drawLine(x + 11, y + 6, x + 11, y + 8);
+
             g2.fillRoundRect(x + 1, y + 7, 13, 10, 3, 3);
+
             g2.setColor(Color.WHITE);
             g2.fillRect(x + 7, y + 10, 2, 4);
+
             g2.dispose();
         }
 
@@ -220,7 +345,10 @@ public class AttendeeWindow extends JFrame {
         }
     }
 
+    // MAIN METHOD
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new AttendeeWindow().setVisible(true));
+
+        SwingUtilities.invokeLater(
+                () -> new AttendeeWindow().setVisible(true));
     }
 }
