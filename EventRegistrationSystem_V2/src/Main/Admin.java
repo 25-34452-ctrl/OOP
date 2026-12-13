@@ -121,6 +121,9 @@ public class Admin extends JFrame {
 
     private JLabel selectedDateLabel;
     private ActionButton btnUnavailable, btnDone, btnRemove;
+    private JPanel managePage;
+    private double manageK = 1.0;
+    private String currentPage = "manage";
 
     private Runnable onBack = () -> {
         new StaffLogin().setVisible(true);
@@ -141,11 +144,15 @@ public class Admin extends JFrame {
 
         content.setBackground(PAGE_BG);
         content.add(buildReportsPage(), "reports");
-        content.add(buildManagePage(), "manage");
+        managePage = buildManagePage(manageK);
+        content.add(managePage, "manage");
         root.add(content, BorderLayout.CENTER);
 
         setContentPane(root);
         installFullScreenKeys();
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) { updateManageScale(); }
+        });
         showPage("manage");
         refreshAll();
     }
@@ -270,6 +277,7 @@ public class Admin extends JFrame {
     }
 
     private void showPage(String name) {
+        currentPage = name;
         cards.show(content, name);
         reportsNav.setActive("reports".equals(name), TEAL);
         manageNav.setActive("manage".equals(name), NAV_ACTIVE_MANAGE);
@@ -345,7 +353,8 @@ public class Admin extends JFrame {
         // search row
         JPanel search = new JPanel(new BorderLayout(12, 0));
         search.setOpaque(false);
-        search.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        search.setMaximumSize(new Dimension(1100, 36));
+        search.setAlignmentX(Component.CENTER_ALIGNMENT);
         JLabel lbl = new JLabel("Client Name or Booking ID");
         lbl.setFont(font(Font.BOLD, 12));
         lbl.setForeground(DARK_TEXT);
@@ -366,6 +375,8 @@ public class Admin extends JFrame {
         // body
         JPanel body = new JPanel(new GridLayout(1, 2, 20, 0));
         body.setOpaque(false);
+        body.setMaximumSize(new Dimension(1100, 480));
+        body.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JPanel calWrap = new JPanel();
         calWrap.setOpaque(false);
@@ -579,7 +590,8 @@ public class Admin extends JFrame {
     }
 
     // ---------- Manage page ----------
-    private JPanel buildManagePage() {
+    // k = size factor: 1.0 on a small window, bigger on a large window or full screen.
+    private JPanel buildManagePage(double k) {
         JPanel page = new JPanel();
         page.setLayout(new BoxLayout(page, BoxLayout.Y_AXIS));
         page.setBackground(PAGE_BG);
@@ -587,36 +599,39 @@ public class Admin extends JFrame {
 
         JLabel manageTitle = new JLabel("MANAGE SCHEDULES");
         styleHeading(manageTitle);
+        manageTitle.setFont(font(Font.BOLD, (float) (22 + (k - 1) * 11)));
         JLabel manageSubtitle = new JLabel("Select a date on the calendar to update a schedule");
         styleSubheading(manageSubtitle);
+        manageSubtitle.setFont(font(Font.PLAIN, (float) (11 + (k - 1) * 4)));
         page.add(manageTitle);
         page.add(manageSubtitle);
-        page.add(Box.createVerticalStrut(26));
+        page.add(Box.createVerticalStrut((int) (26 + (k - 1) * 6)));
 
-        JPanel body = new JPanel(new GridLayout(1, 2, 20, 0));
+        JPanel body = new JPanel(new GridLayout(1, 2, (int) (20 * k), 0));
         body.setOpaque(false);
-        body.setMaximumSize(new Dimension(Integer.MAX_VALUE, 300));
+        body.setMaximumSize(new Dimension(1300, (int) (340 * k)));
+        body.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        manageCal = new CalendarPanel(YearMonth.now(), BLUE, d -> updateManageState());
+        manageCal = new CalendarPanel(YearMonth.now(), BLUE, d -> updateManageState(), k);
         manageCal.selectSilently(LocalDate.now());
 
         RoundedPanel card = new RoundedPanel(14, Color.WHITE, CARD_BORDER);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBorder(new EmptyBorder(22, 24, 22, 24));
+        card.setBorder(new EmptyBorder((int) (22 * k), (int) (24 * k), (int) (22 * k), (int) (24 * k)));
 
         JLabel t = new JLabel("Update Schedule");
-        t.setFont(font(Font.BOLD, 15));
+        t.setFont(font(Font.BOLD, (float) (15 * k)));
         t.setForeground(DARK_TEXT);
         JLabel s = new JLabel("Choose what you want to do to the date");
-        s.setFont(font(Font.PLAIN, 9));
+        s.setFont(font(Font.PLAIN, (float) (9 * k)));
         s.setForeground(new Color(0x6B7280));
         selectedDateLabel = new JLabel();
-        selectedDateLabel.setFont(font(Font.PLAIN, 11));
+        selectedDateLabel.setFont(font(Font.PLAIN, (float) (11 * k)));
         selectedDateLabel.setForeground(new Color(0x0F2A4A));
 
-        btnUnavailable = new ActionButton("Set date as UNAVAILABLE", RED);
-        btnDone = new ActionButton("Set event as DONE", GREEN);
-        btnRemove = new ActionButton("Remove Schedule", new Color(0xA8A8A8));
+        btnUnavailable = new ActionButton("Set date as UNAVAILABLE", RED, k);
+        btnDone = new ActionButton("Set event as DONE", GREEN, k);
+        btnRemove = new ActionButton("Remove Schedule", new Color(0xA8A8A8), k);
 
         btnUnavailable.addActionListener(e -> {
             LocalDate d = manageCal.getSelected();
@@ -645,23 +660,43 @@ public class Admin extends JFrame {
         for (JComponent c : new JComponent[]{t, s, selectedDateLabel, btnUnavailable, btnDone, btnRemove}) {
             c.setAlignmentX(Component.CENTER_ALIGNMENT);
         }
+        card.add(Box.createVerticalGlue());
         card.add(t);
-        card.add(Box.createVerticalStrut(2));
+        card.add(Box.createVerticalStrut((int) (2 * k)));
         card.add(s);
-        card.add(Box.createVerticalStrut(16));
+        card.add(Box.createVerticalStrut((int) (16 * k)));
         card.add(selectedDateLabel);
-        card.add(Box.createVerticalStrut(14));
+        card.add(Box.createVerticalStrut((int) (14 * k)));
         card.add(btnUnavailable);
-        card.add(Box.createVerticalStrut(10));
+        card.add(Box.createVerticalStrut((int) (10 * k)));
         card.add(btnDone);
-        card.add(Box.createVerticalStrut(10));
+        card.add(Box.createVerticalStrut((int) (10 * k)));
         card.add(btnRemove);
+        card.add(Box.createVerticalGlue());
 
         body.add(manageCal);
         body.add(card);
         page.add(body);
         page.add(Box.createVerticalGlue());
         return page;
+    }
+
+    /** Picks the Manage Schedules size from the window width and rebuilds the page if it changed. */
+    private void updateManageScale() {
+        int w = getWidth();
+        double nk = w < 1150 ? 1.0 : (w < 1500 ? 1.35 : 1.7);
+        if (nk == manageK || managePage == null) return;
+        manageK = nk;
+        LocalDate sel = manageCal == null ? null : manageCal.getSelected();
+        YearMonth ym = sel == null ? YearMonth.now() : YearMonth.from(sel);
+        content.remove(managePage);
+        managePage = buildManagePage(manageK);
+        content.add(managePage, "manage");
+        if (sel != null) { manageCal.setMonth(ym); manageCal.selectSilently(sel); }
+        updateManageState();
+        cards.show(content, currentPage);
+        content.revalidate();
+        content.repaint();
     }
 
     private void updateManageState() {
@@ -819,17 +854,19 @@ public class Admin extends JFrame {
     static class ActionButton extends JButton {
         private final Color base;
 
-        ActionButton(String text, Color base) {
+        ActionButton(String text, Color base) { this(text, base, 1.0); }
+
+        ActionButton(String text, Color base, double k) {
             super(text);
             this.base = base;
-            setFont(font(Font.BOLD, 11));
+            setFont(font(Font.BOLD, (float) (11 * k)));
             setForeground(Color.WHITE);
             setContentAreaFilled(false);
             setBorderPainted(false);
             setFocusPainted(false);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setPreferredSize(new Dimension(200, 34));
-            setMaximumSize(new Dimension(220, 34));
+            setPreferredSize(new Dimension((int) (200 * k), (int) (34 * k)));
+            setMaximumSize(new Dimension((int) (220 * k), (int) (34 * k)));
         }
 
         @Override protected void paintComponent(Graphics g) {
@@ -858,21 +895,27 @@ public class Admin extends JFrame {
         private final Consumer<LocalDate> onSelect;
         private final JLabel monthLabel = new JLabel("", SwingConstants.CENTER);
         private final JPanel grid = new JPanel(new GridLayout(0, 7, 0, 4));
+        private final double k; // size factor (1.0 = normal)
 
         CalendarPanel(YearMonth month, Color selectedColor, Consumer<LocalDate> onSelect) {
+            this(month, selectedColor, onSelect, 1.0);
+        }
+
+        CalendarPanel(YearMonth month, Color selectedColor, Consumer<LocalDate> onSelect, double k) {
             super(14, Color.WHITE, CARD_BORDER);
+            this.k = k;
             this.month = month;
             this.selectedColor = selectedColor;
             this.onSelect = onSelect;
 
             setLayout(new BorderLayout(0, 6));
-            setBorder(new EmptyBorder(14, 16, 14, 16));
+            setBorder(new EmptyBorder((int) (14 * k), (int) (16 * k), (int) (14 * k), (int) (16 * k)));
 
             JButton prev = navArrow("<");
             JButton next = navArrow(">");
             prev.addActionListener(e -> setMonth(this.month.minusMonths(1)));
             next.addActionListener(e -> setMonth(this.month.plusMonths(1)));
-            monthLabel.setFont(font(Font.BOLD, 14));
+            monthLabel.setFont(font(Font.BOLD, (float) (14 * k)));
             monthLabel.setForeground(DARK_TEXT);
 
             JPanel header = new JPanel(new BorderLayout());
@@ -894,7 +937,7 @@ public class Admin extends JFrame {
 
         private JButton navArrow(String t) {
             JButton b = new JButton(t);
-            b.setFont(font(Font.BOLD, 13));
+            b.setFont(font(Font.BOLD, (float) (13 * k)));
             b.setForeground(DARK_TEXT);
             b.setContentAreaFilled(false);
             b.setBorderPainted(false);
@@ -908,7 +951,7 @@ public class Admin extends JFrame {
             p.setOpaque(false);
             for (String d : new String[]{"Sun", "Mon", "Tue", "Wed", "Thur", "Fri", "Sat"}) {
                 JLabel l = new JLabel(d, SwingConstants.CENTER);
-                l.setFont(font(Font.PLAIN, 10));
+                l.setFont(font(Font.PLAIN, (float) (10 * k)));
                 l.setForeground(new Color(0x6B7280));
                 p.add(l);
             }
@@ -955,12 +998,12 @@ public class Admin extends JFrame {
             DayButton(LocalDate date) {
                 super(String.valueOf(date.getDayOfMonth()));
                 this.date = date;
-                setFont(font(Font.PLAIN, 12));
+                setFont(font(Font.PLAIN, (float) (12 * k)));
                 setContentAreaFilled(false);
                 setBorderPainted(false);
                 setFocusPainted(false);
                 setMargin(new Insets(0, 0, 0, 0));
-                setPreferredSize(new Dimension(34, 34));
+                setPreferredSize(new Dimension((int) (34 * k), (int) (34 * k)));
 
                 Status st = statuses.get(date);
                 boolean past = date.isBefore(LocalDate.now());
@@ -988,7 +1031,7 @@ public class Admin extends JFrame {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                int d = Math.min(getWidth(), getHeight()) - 4;
+                int d = Math.min(Math.min(getWidth(), getHeight()) - 4, (int) (46 * k));
                 int x = (getWidth() - d) / 2, y = (getHeight() - d) / 2;
                 if (fill != null) {
                     g2.setColor(fill);
