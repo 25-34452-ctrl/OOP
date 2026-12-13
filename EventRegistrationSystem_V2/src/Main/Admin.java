@@ -134,6 +134,7 @@ public class Admin extends JFrame {
         setSize(900, 580);
         setMinimumSize(new Dimension(820, 540));
         setLocationRelativeTo(null);
+        setExtendedState(JFrame.MAXIMIZED_BOTH); // open maximized
 
         JPanel root = new JPanel(new BorderLayout());
         root.add(buildSidebar(), BorderLayout.WEST);
@@ -144,8 +145,41 @@ public class Admin extends JFrame {
         root.add(content, BorderLayout.CENTER);
 
         setContentPane(root);
+        installFullScreenKeys();
         showPage("manage");
         refreshAll();
+    }
+
+    // ---------- Full screen (F11 toggles, Esc exits) ----------
+    private boolean fullScreen = false;
+
+    private void installFullScreenKeys() {
+        JRootPane rp = getRootPane();
+        InputMap im = rp.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap am = rp.getActionMap();
+        im.put(KeyStroke.getKeyStroke("F11"), "toggleFullScreen");
+        im.put(KeyStroke.getKeyStroke("ESCAPE"), "exitFullScreen");
+        am.put("toggleFullScreen", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { setFullScreen(!fullScreen); }
+        });
+        am.put("exitFullScreen", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { if (fullScreen) setFullScreen(false); }
+        });
+    }
+
+    private void setFullScreen(boolean on) {
+        if (on == fullScreen) return;
+        fullScreen = on;
+        GraphicsDevice gd = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
+        dispose();                 // undecorated can only change while not displayable
+        setUndecorated(on);
+        if (on && gd.isFullScreenSupported()) {
+            gd.setFullScreenWindow(this);
+        } else {
+            if (gd.getFullScreenWindow() == this) gd.setFullScreenWindow(null);
+            setExtendedState(JFrame.MAXIMIZED_BOTH);
+            setVisible(true);
+        }
     }
 
     /** Called when "Back to Staff Login" is clicked. Defaults to closing this window. */
@@ -252,10 +286,11 @@ public class Admin extends JFrame {
             }
         };
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
-        side.setPreferredSize(new Dimension(215, 0));
+        side.setPreferredSize(new Dimension(235, 0));
         side.setBorder(new EmptyBorder(22, 22, 22, 22));
 
-        JLabel back = new JLabel("\u2190  Back to Staff Login");
+        JLabel back = new JLabel("Back to Staff Login", new ArrowIcon(), SwingConstants.LEFT);
+        back.setIconTextGap(8);
         back.setForeground(Color.WHITE);
         back.setFont(font(Font.PLAIN, 12));
         back.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -274,8 +309,8 @@ public class Admin extends JFrame {
         sub.setFont(font(Font.PLAIN, 12));
         sub.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        manageNav = new NavButton("Manage Schedules", "\u25A6");
-        reportsNav = new NavButton("View Reports", "\u25A4");
+        manageNav = new NavButton("Manage Schedules", "calendar");
+        reportsNav = new NavButton("View Reports", "report");
         manageNav.addActionListener(e -> showPage("manage"));
         reportsNav.addActionListener(e -> showPage("reports"));
 
@@ -704,6 +739,22 @@ public class Admin extends JFrame {
         }
     }
 
+    /** Small left arrow drawn with shapes, so it does not depend on the font. */
+    static class ArrowIcon implements Icon {
+        @Override public int getIconWidth() { return 14; }
+        @Override public int getIconHeight() { return 14; }
+        @Override public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(Color.WHITE);
+            g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.drawLine(x + 13, y + 7, x + 1, y + 7);
+            g2.drawLine(x + 1, y + 7, x + 6, y + 2);
+            g2.drawLine(x + 1, y + 7, x + 6, y + 12);
+            g2.dispose();
+        }
+    }
+
     static class NavButton extends JButton {
         private Color active = Admin.TEAL;
         private boolean isActive;
@@ -725,6 +776,27 @@ public class Admin extends JFrame {
             setPreferredSize(new Dimension(170, 38));
         }
 
+        /** Draws a 16x16 line icon at (x, y). */
+        private void drawIcon(Graphics2D g2, int x, int y) {
+            if ("calendar".equals(icon)) {
+                g2.drawRoundRect(x, y + 2, 16, 13, 3, 3);
+                g2.drawLine(x, y + 7, x + 16, y + 7);
+                g2.drawLine(x + 4, y, x + 4, y + 4);
+                g2.drawLine(x + 12, y, x + 12, y + 4);
+                g2.fillRect(x + 4, y + 10, 2, 2);
+                g2.fillRect(x + 8, y + 10, 2, 2);
+                g2.fillRect(x + 12, y + 10, 2, 2);
+            } else {
+                int[] px = {x + 2, x + 10, x + 14, x + 14, x + 2};
+                int[] py = {y, y, y + 4, y + 16, y + 16};
+                g2.drawPolygon(px, py, 5);
+                g2.drawLine(x + 10, y, x + 10, y + 4);
+                g2.drawLine(x + 10, y + 4, x + 14, y + 4);
+                g2.drawLine(x + 5, y + 9, x + 11, y + 9);
+                g2.drawLine(x + 5, y + 12, x + 11, y + 12);
+            }
+        }
+
         void setActive(boolean a, Color c) {
             this.isActive = a;
             this.active = c;
@@ -737,8 +809,8 @@ public class Admin extends JFrame {
             g2.setColor(isActive ? active : Admin.NAV_IDLE);
             g2.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
             g2.setColor(Color.WHITE);
-            g2.setFont(font(Font.PLAIN, 13));
-            g2.drawString(icon, 14, getHeight() / 2 + 5);
+            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            drawIcon(g2, 14, (getHeight() - 16) / 2);
             g2.dispose();
             super.paintComponent(g);
         }
