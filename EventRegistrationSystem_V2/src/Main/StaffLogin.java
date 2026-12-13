@@ -1,6 +1,7 @@
 package Main;
 
 import java.awt.*;
+import java.awt.geom.Path2D;
 import java.net.URL;
 import java.util.Arrays;
 import javax.swing.*;
@@ -24,19 +25,22 @@ public class StaffLogin extends JFrame {
     public StaffLogin() {
         setTitle("Ticket Portal - Staff Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setResizable(false);
 
-        JPanel contentPane = new JPanel();
+        JPanel contentPane = new JPanel(new BorderLayout());
         contentPane.setBackground(BACKGROUND);
-        contentPane.setPreferredSize(new Dimension(991, 557));
-        contentPane.setLayout(null);
+        contentPane.setPreferredSize(new Dimension(991, 557)); 
         setContentPane(contentPane);
 
-        // ---------- Left side ----------
+        // ---------- Left side ------------
         JPanel sidePanel = new BackgroundPanel();
-        sidePanel.setBounds(0, 0, 390, 557);
-        sidePanel.setLayout(null); // fixed positions over the picture
-        contentPane.add(sidePanel);
+        sidePanel.setLayout(new BorderLayout());
+        sidePanel.setPreferredSize(new Dimension(390, 557));
+        contentPane.add(sidePanel, BorderLayout.WEST);
+
+        JPanel sideTop = new JPanel(null);
+        sideTop.setOpaque(false);
+        sideTop.setPreferredSize(new Dimension(390, 64));
+        sidePanel.add(sideTop, BorderLayout.NORTH);
 
         JButton backButton = new JButton("Back to Attendee Login");
         backButton.setIcon(new ArrowIcon());
@@ -50,33 +54,42 @@ public class StaffLogin extends JFrame {
         backButton.setFocusPainted(false);
         backButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         backButton.addActionListener(e -> handleBack());
-        sidePanel.add(backButton);
+        sideTop.add(backButton);
+
+        // bottom part (title + text)
+        JPanel sideBottom = new JPanel(null);
+        sideBottom.setOpaque(false);
+        sideBottom.setPreferredSize(new Dimension(390, 142));
+        sidePanel.add(sideBottom, BorderLayout.SOUTH);
 
         JLabel sideTitleLabel = new JLabel("Staff Login");
-        sideTitleLabel.setBounds(21, 415, 300, 32);
+        sideTitleLabel.setBounds(21, 0, 300, 32);
         sideTitleLabel.setFont(new Font("Poppins", Font.BOLD, 22));
         sideTitleLabel.setForeground(Color.WHITE);
-        sidePanel.add(sideTitleLabel);
+        sideBottom.add(sideTitleLabel);
 
         JLabel sideTextLabel = new JLabel(
                 "<html>Manage reservations,<br>accounts, and system<br>settings securely.</html>");
-        sideTextLabel.setBounds(21, 459, 250, 56);
+        sideTextLabel.setBounds(21, 44, 250, 56);
         sideTextLabel.setVerticalAlignment(SwingConstants.TOP);
         sideTextLabel.setFont(new Font("Poppins", Font.PLAIN, 12));
         sideTextLabel.setForeground(SIDE_TEXT);
-        sidePanel.add(sideTextLabel);
-        
-        JLabel lblNewLabel = new JLabel("New label");
-        lblNewLabel.setBounds(0, 0, 390, 557);
-        sidePanel.add(lblNewLabel);
-        lblNewLabel.setIcon(new ImageIcon("C:\\Users\\Gerard\\Downloads\\staff_bg.png"));
+        sideBottom.add(sideTextLabel);
 
-        // ---------- Right side ----------
-        JPanel formPanel = new JPanel();
+        // ----------- Right side ----------
+        JPanel formWrapper = new JPanel(new GridBagLayout());
+        formWrapper.setOpaque(false);
+        contentPane.add(formWrapper, BorderLayout.CENTER);
+
+        JPanel formPanel = new JPanel(null) {
+            @Override
+            public boolean isOptimizedDrawingEnabled() {
+                return false;
+            }
+        };
         formPanel.setOpaque(false);
-        formPanel.setBounds(390, 0, 601, 557);
-        formPanel.setLayout(null);
-        contentPane.add(formPanel);
+        formPanel.setPreferredSize(new Dimension(601, 557));
+        formWrapper.add(formPanel); 
 
         JLabel titleLabel = new JLabel("STAFF LOGIN");
         titleLabel.setBounds(55, 124, FORM_WIDTH, 44);
@@ -116,8 +129,32 @@ public class StaffLogin extends JFrame {
         passwordField.setFont(new Font("SansSerif", Font.PLAIN, 13));
         passwordField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(FIELD_BORDER),
-                BorderFactory.createEmptyBorder(0, 10, 0, 10)));
+                BorderFactory.createEmptyBorder(0, 10, 0, 40)));
         passwordLabel.setLabelFor(passwordField);
+
+        // ---------- show/hide password button -------------
+        final char hiddenEchoChar = passwordField.getEchoChar();
+
+        JToggleButton eyeButton = new JToggleButton();
+        eyeButton.setIcon(new EyeIcon(false));         
+        eyeButton.setSelectedIcon(new EyeIcon(true)); 
+        eyeButton.setBounds(55 + FORM_WIDTH - 36, 318 + 5, 30, 30);
+        eyeButton.setBorder(BorderFactory.createEmptyBorder());
+        eyeButton.setContentAreaFilled(false);
+        eyeButton.setFocusPainted(false);
+        eyeButton.setFocusable(false); 
+        eyeButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        eyeButton.setToolTipText("Show / hide password");
+        eyeButton.addActionListener(e -> {
+            if (eyeButton.isSelected()) {
+                passwordField.setEchoChar((char) 0);  
+            } else {
+                passwordField.setEchoChar(hiddenEchoChar); 
+            }
+            passwordField.requestFocusInWindow();
+        });
+
+        formPanel.add(eyeButton);
         formPanel.add(passwordField);
 
         JButton loginButton = new RoundedButton("LOGIN");
@@ -127,9 +164,12 @@ public class StaffLogin extends JFrame {
         loginButton.addActionListener(e -> handleLogin());
         formPanel.add(loginButton);
 
-        getRootPane().setDefaultButton(loginButton); // Enter key logs in
+        getRootPane().setDefaultButton(loginButton); 
+
         pack();
+        setMinimumSize(getSize());                 
         setLocationRelativeTo(null);
+        setExtendedState(JFrame.MAXIMIZED_BOTH);   
     }
 
     private void handleLogin() {
@@ -146,7 +186,7 @@ public class StaffLogin extends JFrame {
 
         boolean correct = username.equals("admin")
                 && Arrays.equals(password, "admin123".toCharArray());
-        Arrays.fill(password, '\0'); // clear the password from memory
+        Arrays.fill(password, '\0'); 
 
         if (correct) {
             new Admin().setVisible(true);
@@ -165,7 +205,6 @@ public class StaffLogin extends JFrame {
         dispose();
     }
 
-    /** Draws staff_bg.png, or a teal gradient if the picture is not found. */
     private static class BackgroundPanel extends JPanel {
         private final Image picture;
 
@@ -189,7 +228,6 @@ public class StaffLogin extends JFrame {
         }
     }
 
-    /** Small left arrow drawn in code, because some fonts have no arrow symbol. */
     private static class ArrowIcon implements Icon {
         @Override
         public void paintIcon(Component c, Graphics g, int x, int y) {
@@ -215,7 +253,48 @@ public class StaffLogin extends JFrame {
         }
     }
 
-    /** Flat teal button with rounded corners. */
+    private static class EyeIcon implements Icon {
+        private final boolean visible;
+
+        EyeIcon(boolean visible) {
+            this.visible = visible;
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(GRAY_TEXT);
+            g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+
+            // eye outline
+            Path2D eye = new Path2D.Float();
+            eye.moveTo(x + 1, y + 10);
+            eye.quadTo(x + 10, y - 1, x + 19, y + 10);
+            eye.quadTo(x + 10, y + 21, x + 1, y + 10);
+            g2.draw(eye);
+            g2.fillOval(x + 7, y + 7, 6, 6);
+
+            // slash when the password is hidden
+            if (!visible) {
+                g2.setColor(DARK_TEXT);
+                g2.drawLine(x + 3, y + 18, x + 17, y + 2);
+            }
+            g2.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 20;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 20;
+        }
+    }
+
     private static class RoundedButton extends JButton {
         RoundedButton(String text) {
             super(text);
