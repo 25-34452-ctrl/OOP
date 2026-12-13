@@ -34,7 +34,6 @@ public class TicketPurchase extends JFrame {
     private static final Color MUTED = new Color(107, 114, 128);
     private static final Color TEAL = new Color(14, 110, 145);
     private static final Color RED = new Color(194, 65, 12);
-    private static final Color GREEN = new Color(22, 128, 75);
     private static final Color BORDER = new Color(221, 225, 234);
 
     private static class EventItem {
@@ -46,9 +45,9 @@ public class TicketPurchase extends JFrame {
 
         @Override
         public String toString() {
-            return booking.eventType + " • "
+            return booking.eventType + " \u2022 "
                     + booking.date.format(DATE_FORMAT)
-                    + " • " + booking.time;
+                    + " \u2022 " + booking.time;
         }
     }
 
@@ -82,7 +81,7 @@ public class TicketPurchase extends JFrame {
     private final JLabel noticeLabel = new JLabel(" ");
 
     private final JLabel totalPaymentLabel =
-            new JLabel("TOTAL PAYMENT: ₱0.00");
+            new JLabel("TOTAL PAYMENT: \u20B10.00");
 
     private JButton buyButton;
     private boolean loading;
@@ -132,9 +131,9 @@ public class TicketPurchase extends JFrame {
         field.setBorder(new LineBorder(BORDER, 1, true));
         field.setBackground(Color.WHITE);
 
-     
+
         field.setMargin(new Insets(0, 10, 0, 10));
-        
+
         return field;
     }
 
@@ -355,7 +354,7 @@ public class TicketPurchase extends JFrame {
         return center;
     }
 
-    
+
 
     private JPanel buildBottomPanel() {
 
@@ -380,14 +379,17 @@ public class TicketPurchase extends JFrame {
 
         backButton.setPreferredSize(new Dimension(108, 38));
 
-        backButton.addActionListener(e -> dispose());
+        backButton.addActionListener(e -> {
+            new MainMenu().setVisible(true);
+            dispose();
+        });
 
         bottom.add(backButton);
 
         return bottom;
     }
 
-   
+
 
     private void loadEvents() {
 
@@ -493,7 +495,7 @@ public class TicketPurchase extends JFrame {
         if (type == null) {
 
             totalPaymentLabel.setText(
-                    "TOTAL PAYMENT: ₱0.00"
+                    "TOTAL PAYMENT: \u20B10.00"
             );
 
             return;
@@ -504,7 +506,7 @@ public class TicketPurchase extends JFrame {
         totalPaymentLabel.setText(
                 String.format(
                         Locale.US,
-                        "TOTAL PAYMENT: ₱%,.2f",
+                        "TOTAL PAYMENT: \u20B1%,.2f",
                         price
                 )
         );
@@ -588,24 +590,9 @@ public class TicketPurchase extends JFrame {
             return;
         }
 
-        // NO POPUP MESSAGE BOX
-        noticeLabel.setForeground(GREEN);
-        notice("Ticket purchased successfully! Ticket ID: " + ticket.id);
-
-        // CLEAR FIELDS
-        firstNameField.setText("");
-        lastNameField.setText("");
-        phoneField.setText("");
-        addressField.setText("");
-        emailField.setText("");
-
-        // REFRESH EVENTS AND TICKET TYPES
-        loadEvents();
-
-        // RESET TOTAL
-        updateTotalPayment();
-
-        firstNameField.requestFocusInWindow();
+        // Purchase done: send the ticket and the attendee's info to the receipt screen.
+        new TicketReceipt(ticket, event.booking, getTicketPrice(type.type)).setVisible(true);
+        dispose();
     }
 
     private void notice(String text) {
