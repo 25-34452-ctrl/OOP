@@ -3,7 +3,21 @@ package Main;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.EventQueue;
+import java.awt.GraphicsDevice;
+import java.awt.GraphicsEnvironment;
+import java.awt.event.ActionEvent;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.AbstractAction;
+import javax.swing.ActionMap;
+import javax.swing.InputMap;
+import javax.swing.JComponent;
+import javax.swing.JRootPane;
+import javax.swing.KeyStroke;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -25,6 +39,28 @@ public class MainMenu extends JFrame {
     private static final long serialVersionUID = 1L;
 
     private JPanel contentPane;
+
+    // ---------- Scaling (so the menu fills the window in full screen) ----------
+    private static final double DESIGN_W = 1000, DESIGN_H = 560;
+    private double scale = 1, offX = 0, offY = 0;
+    private JPanel leftPanel;
+    private boolean fullScreen = false;
+
+    private static class Item {
+        final java.awt.Component c;
+        final java.awt.Rectangle base;   // null = only the font is scaled
+        final Font baseFont;
+        final boolean anchorRight;
+        Item(java.awt.Component c, java.awt.Rectangle base, boolean anchorRight) {
+            this.c = c; this.base = base; this.anchorRight = anchorRight;
+            this.baseFont = c.getFont();
+        }
+    }
+    private final List<Item> items = new ArrayList<>();
+
+    private void register(java.awt.Component c, boolean withBounds, boolean anchorRight) {
+        items.add(new Item(c, withBounds ? c.getBounds() : null, anchorRight));
+    }
 
     /**
      * Launch the application.
@@ -48,7 +84,8 @@ public class MainMenu extends JFrame {
     public MainMenu() {
         setTitle("Welcome");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setResizable(false);
+        setResizable(true);
+        setMinimumSize(new Dimension(800, 480));
         setBounds(100, 100, 1016, 599);
 
         contentPane = new JPanel();
@@ -57,7 +94,7 @@ public class MainMenu extends JFrame {
         setContentPane(contentPane);
 
         // ---------- Left side (gradient + illustration) ----------
-        JPanel leftPanel = new JPanel() {
+        leftPanel = new JPanel() {
             private static final long serialVersionUID = 1L;
 
             @Override
@@ -73,6 +110,8 @@ public class MainMenu extends JFrame {
                         new Color[] { new Color(0x0B2540), new Color(0x2F8C96), new Color(0x0B2A45) }));
                 g2.fillRect(0, 0, getWidth(), getHeight());
 
+                g2.translate(offX, offY);
+                g2.scale(scale, scale);
                 drawIllustration(g2);
                 g2.dispose();
             }
@@ -108,23 +147,132 @@ public class MainMenu extends JFrame {
         contentPane.add(subheadingLabel);
 
         // ---------- Menu buttons ----------
-        contentPane.add(menuButton("Add Event", "Reserve a package and set the tickets", 195,
-                0x0B6E8A, 0x095A72, () -> open(new ClientInformation())));
-        contentPane.add(menuButton("Event Login", "Attendee ticket ID and name", 270,
+        // Admin: plain text link in the upper right corner (no box)
+        contentPane.add(adminLink());
+
+        // Event Login: the big main button
+        contentPane.add(menuButton("Event Login", "Attendee ticket ID and name",
+                502, 195, 370, 120, 22, 13,
                 0x258F7C, 0x1D7767, () -> open(new EventLogin())));
-        contentPane.add(menuButton("Ticket Purchase", "Buy a VIP or Basic ticket", 345,
+        // Add Event and Ticket Purchase: small, side by side below
+        contentPane.add(menuButton("Add Event", "Reserve a package<br>and set the tickets",
+                502, 333, 178, 86, 14, 10,
+                0x0B6E8A, 0x095A72, () -> open(new ClientInformation())));
+        contentPane.add(menuButton("Ticket Purchase", "Buy a VIP or Basic ticket",
+                694, 333, 178, 86, 14, 10,
                 0x2A7AA8, 0x226288, () -> open(new TicketPurchase())));
-        contentPane.add(menuButton("Admin", "Staff login, manage events", 420,
-                0x0B2A45, 0x08203A, () -> open(new StaffLogin())));
+
+        register(leftTitle, true, false);
+        register(leftText, true, false);
+        register(headingLabel, true, false);
+        register(subheadingLabel, true, false);
+
+        contentPane.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                relayout();
+            }
+        });
+        installFullScreenKeys();
+        setExtendedState(JFrame.MAXIMIZED_BOTH); // open maximized
 
         setLocationRelativeTo(null);
     }
 
-    private JButton menuButton(String title, String subtitle, int y, int base, int hover, Runnable action) {
+    /** Scales and centers the whole menu to fit the current window size. */
+    private void relayout() {
+        int w = contentPane.getWidth(), h = contentPane.getHeight();
+        if (w <= 0 || h <= 0) return;
+        scale = Math.min(w / DESIGN_W, h / DESIGN_H);
+        offX = (w - DESIGN_W * scale) / 2.0;
+        offY = (h - DESIGN_H * scale) / 2.0;
+
+        leftPanel.setBounds(0, 0, (int) Math.round(offX + 400 * scale), h);
+        for (Item it : items) {
+            if (it.base != null) {
+                int x = (int) Math.round(it.anchorRight ? w - (DESIGN_W - it.base.x) * scale
+                        : offX + it.base.x * scale);
+                int y = (int) Math.round(it.anchorRight ? it.base.y * scale : offY + it.base.y * scale);
+                it.c.setBounds(x, y, (int) Math.round(it.base.width * scale),
+                        (int) Math.round(it.base.height * scale));
+            }
+            if (it.baseFont != null) {
+                it.c.setFont(it.baseFont.deriveFont((float) (it.baseFont.getSize2D() * scale)));
+            }
+        }
+        leftPanel.repaint();
+        contentPane.revalidate();
+        contentPane.repaint();
+    }
+
+    // ---------- Full screen (F11 toggles, Esc exits) ----------
+    private void installFullScreenKeys() {
+        JRootPane rp = getRootPane();
+        InputMap im = rp.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap am = rp.getActionMap();
+        im.put(KeyStroke.getKeyStroke("F11"), "toggleFullScreen");
+        im.put(KeyStroke.getKeyStroke("ESCAPE"), "exitFullScreen");
+        am.put("toggleFullScreen", new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+            @Override public void actionPerformed(ActionEvent e) { setFullScreen(!fullScreen); }
+        });
+        am.put("exitFullScreen", new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+            @Override public void actionPerformed(ActionEvent e) { if (fullScreen) setFullScreen(false); }
+        });
+    }
+
+    private void setFullScreen(boolean on) {
+        if (on == fullScreen) return;
+        fullScreen = on;
+        GraphicsDevice gd = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
+        dispose();                 // undecorated can only change while not displayable
+        setUndecorated(on);
+        if (on && gd.isFullScreenSupported()) {
+            gd.setFullScreenWindow(this);
+        } else {
+            if (gd.getFullScreenWindow() == this) gd.setFullScreenWindow(null);
+            setExtendedState(JFrame.MAXIMIZED_BOTH);
+            setVisible(true);
+        }
+    }
+
+    /** "Admin" shown as plain text in the upper right corner. */
+    private JButton adminLink() {
+        final Color normal = new Color(0x0B2A45);
+        final Color hover = new Color(0x2A7AA8);
+        final JButton link = new JButton("Admin");
+        link.setBounds(860, 18, 120, 30);
+        link.setFont(new Font("Poppins", Font.BOLD, 15));
+        link.setForeground(normal);
+        link.setHorizontalAlignment(SwingConstants.RIGHT);
+        link.setContentAreaFilled(false);
+        link.setOpaque(false);
+        link.setBorderPainted(false);
+        link.setFocusPainted(false);
+        link.setBorder(BorderFactory.createEmptyBorder());
+        link.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        register(link, true, true);
+        link.addActionListener(e -> open(new StaffLogin()));
+        link.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                link.setForeground(hover);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                link.setForeground(normal);
+            }
+        });
+        return link;
+    }
+
+    private JButton menuButton(String title, String subtitle, int x, int y, int w, int h,
+            int titlePx, int subPx, int base, int hover, Runnable action) {
         final Color normalColor = new Color(base);
         final Color hoverColor = new Color(hover);
-        final JButton button = new JButton("<html><div style='text-align:center'><b>" + title + "</b><br>("
-                + subtitle + ")</div></html>") {
+        final JButton button = new JButton() {
             private static final long serialVersionUID = 1L;
 
             @Override
@@ -134,7 +282,26 @@ public class MainMenu extends JFrame {
                 super.paintComponent(g);
             }
         };
-        button.setBounds(502, y, 370, 62);
+        button.setBounds(x, y, w, h);
+
+        // Title + subtitle as two centered labels inside the button
+        JLabel titleLabel = new JLabel(title, SwingConstants.CENTER);
+        titleLabel.setFont(new Font("Poppins", Font.BOLD, titlePx));
+        titleLabel.setForeground(Color.WHITE);
+        titleLabel.setAlignmentX(0.5f);
+        JLabel subLabel = new JLabel("<html><center>(" + subtitle + ")</center></html>", SwingConstants.CENTER);
+        subLabel.setFont(new Font("Poppins", Font.PLAIN, subPx));
+        subLabel.setForeground(Color.WHITE);
+        subLabel.setAlignmentX(0.5f);
+        JPanel textBox = new JPanel();
+        textBox.setOpaque(false);
+        textBox.setLayout(new javax.swing.BoxLayout(textBox, javax.swing.BoxLayout.Y_AXIS));
+        textBox.add(javax.swing.Box.createVerticalGlue());
+        textBox.add(titleLabel);
+        textBox.add(subLabel);
+        textBox.add(javax.swing.Box.createVerticalGlue());
+        button.setLayout(new java.awt.BorderLayout());
+        button.add(textBox, java.awt.BorderLayout.CENTER);
         button.setFont(new Font("Poppins", Font.PLAIN, 13));
         button.setForeground(Color.WHITE);
         button.setBackground(normalColor);
@@ -143,6 +310,9 @@ public class MainMenu extends JFrame {
         button.setBorder(BorderFactory.createEmptyBorder());
         button.setFocusPainted(false);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        register(button, true, false);
+        register(titleLabel, false, false);
+        register(subLabel, false, false);
         button.addActionListener(e -> action.run());
         button.addMouseListener(new MouseAdapter() {
             @Override
@@ -160,6 +330,8 @@ public class MainMenu extends JFrame {
 
     /** Shows the chosen screen and hides the menu. */
     private void open(javax.swing.JFrame screen) {
+        GraphicsDevice gd = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
+        if (gd.getFullScreenWindow() == this) gd.setFullScreenWindow(null);
         screen.setVisible(true);
         dispose();
     }
